@@ -1,4 +1,5 @@
 from src.transform.validator import SUPPORTED_TYPES
+from src.loaders.SQLiteLoader import SQL_TYPES
 from src.transform.cleaner import TRANSFORMATIONS
 
 SUPPORTED_FIELDS = [
@@ -24,7 +25,7 @@ def validate_schema(schema):
                 f'Field "{key}": "type" field has to exist'
             )
 
-        if schema[key]['type'] not in SUPPORTED_TYPES:
+        if schema[key]['type'] not in SUPPORTED_TYPES or schema[key]['type'] not in SQL_TYPES:
             raise ValueError(
                 f'Unsupported type "{schema[key]["type"]}"'
             )

@@ -4,8 +4,9 @@ from pathlib import Path
 from src.loaders.Loader import Loader
 
 class CSVLoader(Loader):
-    def load(self, data:list, destination, schema:dict, write_mode:str):
+    def load(self, data:list, destination, schema:dict, write_options:str):
         destination = destination['path']
+        write_mode = write_options['mode']
 
         if not Path(destination).is_dir():
             raise ValueError(

@@ -24,14 +24,19 @@ def valid_config(tmp_path, monkeypatch):
         "destination": {
             "path": "data"
         },
-        "write_mode": "append"
+        "write_options": {
+            "mode": "append"
+        }
 
     }
     return config
 
+def test_base_config(valid_config):
+    validate_config(valid_config)
+
 @pytest.mark.parametrize('field',
                          ('extractor', 'source', 'schema',
-                          'loader', 'destination', 'write_mode'))
+                          'loader', 'destination', 'write_options'))
 def test_missing_required_field(valid_config, field):
     config = valid_config
     config.pop(field)
@@ -42,7 +47,7 @@ def test_missing_required_field(valid_config, field):
 @pytest.mark.parametrize('data', (None, '', 0, False))
 @pytest.mark.parametrize('field',
                          ('extractor', 'source', 'schema',
-                          'loader', 'destination', 'write_mode'))
+                          'loader', 'destination', 'write_options'))
 def test_missing_required_data(valid_config, field, data):
     config = valid_config
     config[field] = data
@@ -115,14 +120,15 @@ def test_valid_write_mode_for_sql_loader(valid_config, write_mode):
     config = valid_config
     config['loader'] = 'sqlite'
     config['destination']['table'] = 'tables'
-    config['write_mode'] = write_mode
+    config['write_options']['mode'] = write_mode
+    config['write_options']['conflict_columns'] = ['id']
 
     validate_config(config)
 
 @pytest.mark.parametrize('write_mode', ('append', 'overwrite'))
 def test_valid_write_mode_for_file_loader(valid_config, write_mode):
     config = valid_config
-    config['write_mode'] = write_mode
+    config['write_options']['mode'] = write_mode
 
     validate_config(config)
 
@@ -130,14 +136,87 @@ def test_invalid_write_mode_for_sql_loader(valid_config):
     config = valid_config
     config['loader'] = 'sqlite'
     config['destination']['table'] = 'tables'
-    config['write_mode'] = 'invalid_write_mode'
+    config['write_options']['mode'] = 'invalid_write_mode'
 
-    with pytest.raises(ValueError, match='write_mode has to be one'):
+    with pytest.raises(ValueError, match='write mode has to be one'):
         validate_config(config)
 
 def test_invalid_write_mode_for_file_loader(valid_config):
     config = valid_config
-    config['write_mode'] = 'invalid_write_mode'
+    config['write_options']['mode'] = 'invalid_write_mode'
 
-    with pytest.raises(ValueError, match='write_mode has to be one'):
+    with pytest.raises(ValueError, match='write mode has to be one'):
+        validate_config(config)
+
+def test_destination_is_not_a_dictionary_raise_error(valid_config):
+    config = valid_config
+    config['destination'] = 'path'
+
+    with pytest.raises(ValueError, match='has to be a dictionary'):
+        validate_config(config)
+
+def test_invalid_fields_for_destination_raise_error(valid_config):
+    config = valid_config
+    config['destination']['something'] = ''
+
+    with pytest.raises(ValueError, match='Invalid field in "destination"'):
+        validate_config(config)
+
+def test_destination_field_without_path_field_raise_error(valid_config):
+    config = valid_config
+    del config['destination']['path']
+    config['destination']['table'] = ''
+
+    with pytest.raises(ValueError, match='destination must have "path" field'):
+        validate_config(config)
+
+def test_write_options_is_not_a_dictionary_raise_error(valid_config):
+    config = valid_config
+    config['write_options'] = 'path'
+
+    with pytest.raises(ValueError, match='has to be a dictionary'):
+        validate_config(config)
+
+def test_invalid_fields_for_write_options_raise_error(valid_config):
+    config = valid_config
+    config['write_options']['something'] = ''
+
+    with pytest.raises(ValueError, match='Invalid field in "write_options"'):
+        validate_config(config)
+
+def test_write_options_field_without_mode_field_raise_error(valid_config):
+    config = valid_config
+    del config['write_options']['mode']
+    config['write_options']['conflict_columns'] = ''
+
+    with pytest.raises(ValueError, match='write_options must have "mode"'):
+        validate_config(config)
+
+def test_upsert_mode_without_conflict_columns(valid_config):
+    config = valid_config
+    config['loader'] = 'sqlite'
+    config['destination']['table'] = 'tables'
+    config['write_options']['mode'] = 'upsert'
+
+    with pytest.raises(ValueError, match='field "conflict_columns" is necessary'):
+        validate_config(config)
+
+def test_upsert_mode_but_conflitct_columns_is_not_a_list(valid_config):
+    config = valid_config
+    config['loader'] = 'sqlite'
+    config['destination']['table'] = 'tables'
+    config['write_options']['mode'] = 'upsert'
+    config['write_options']['conflict_columns'] = 'id'
+
+    with pytest.raises(ValueError, match='The "conflict_columns" field has to be a list'):
+        validate_config(config)
+
+def test_upsert_mode_but_conflitct_columns_have_invalid_data(valid_config):
+    config = valid_config
+    config['loader'] = 'sqlite'
+    config['destination']['table'] = 'tables'
+    config['write_options']['mode'] = 'upsert'
+    config['write_options']['conflict_columns'] = [True, 123, 2.2, {'something'}]
+
+    with pytest.raises(ValueError, match='"conflict_columns" has to be strings'):
         validate_config(config)
