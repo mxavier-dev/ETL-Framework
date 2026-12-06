@@ -102,7 +102,7 @@ ETL-framework/
 ├── src/
 │   ├── config/
 │   │   ├── config_validator.py
-│   │   ├── load_json.py
+│   │   ├── read_json.py
 │   │   └── schema_validator.py
 │   ├── extractors/
 │   ├── factories/
@@ -276,7 +276,7 @@ Potential areas for further development:
 - Improve logging and execution reporting.
 - Expand data-cleaning and validation capabilities.
 - Document additional end-to-end pipeline examples.
-- 
+-
 ## 📫 Contact
 
 Developed by **Matheus de Freitas Xavier** • [Linkedin Profile](https://www.linkedin.com/in/matheus-xavier-a14b0732a)

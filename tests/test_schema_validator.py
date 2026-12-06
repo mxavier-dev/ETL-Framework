@@ -170,3 +170,10 @@ def test_min_max_fields_valid_values(valid_schema):
     schema['age']['max'] = 120
 
     validate_schema(schema)
+
+def test_unsupported_type(valid_schema):
+    schema = valid_schema
+    schema['age']['type'] = 'unsupported'
+
+    with pytest.raises(ValueError, match='Unsupported type'):
+        validate_schema(schema)

@@ -8,10 +8,10 @@ CONFIG_FIELDS = [
     "schema",
     "loader",
     "destination",
-    "write_mode"
+    "write_options"
 ]
 
-SUPPORTED_WRITE_MODES = {
+SUPPORTED_WRITE_OPTIONS = {
     "csv": ['append', 'overwrite'],
     "sqlite": ['append', 'overwrite', 'upsert']
 }
@@ -30,29 +30,72 @@ def validate_config(config):
 
     if not isinstance(config['destination'], dict):
         raise ValueError(
-            f'The destination field has to be a dictionary'
+            'The "destination" field has to be a dictionary'
+        )
+
+    if not all(d in ['path', 'table'] for d in [*config['destination']]):
+        raise ValueError(
+            'Invalid field in "destination", the valid ones is: "path", "table"'
+        )
+
+    if not 'path' in [*config['destination']]:
+        raise ValueError(
+            'Field destination must have "path" field'
+        )
+
+    if not isinstance(config['write_options'], dict):
+        raise ValueError(
+            'The "write_options" field has to be a dictionary'
+        )
+
+    if not all(d in ['mode', 'conflict_columns'] for d in [*config['write_options']]):
+        raise ValueError(
+            'Invalid field in "write_options", the valid one is: "mode", "conflict_columns"'
+        )
+
+    if not 'mode' in [*config['write_options']]:
+        raise ValueError(
+            'Field write_options must have "mode" field'
         )
 
     if config['loader'] == 'csv':
-        if config['write_mode'] not in SUPPORTED_WRITE_MODES['csv']:
+        if config['write_options']['mode'] not in SUPPORTED_WRITE_OPTIONS['csv']:
             raise ValueError(
-                f'For loader in csv, write_mode has to be one in {SUPPORTED_WRITE_MODES["csv"]}'
+                f'For loader in csv, write mode has to be one in {SUPPORTED_WRITE_OPTIONS["csv"]}'
             )
 
     if config['loader'] == 'sqlite':
-        if config['write_mode'] not in SUPPORTED_WRITE_MODES['sqlite']:
+        if config['write_options']['mode'] not in SUPPORTED_WRITE_OPTIONS['sqlite']:
             raise ValueError(
-                f'For loader in csv, write_mode has to be one in {SUPPORTED_WRITE_MODES["sqlite"]}'
+                f'For loader in csv, write mode has to be one in {SUPPORTED_WRITE_OPTIONS["sqlite"]}'
             )
+
+        if config['write_options']['mode'] == 'upsert':
+            conflict_columns = config['write_options'].get('conflict_columns')
+
+            if not conflict_columns:
+                raise ValueError(
+                    'For write mode upsert, field "conflict_columns" is necessary'
+                )
+
+            if not isinstance(conflict_columns, list):
+                raise ValueError(
+                    'The "conflict_columns" field has to be a list'
+                )
+
+            if not all(isinstance(d, str) for d in conflict_columns):
+                raise ValueError(
+                    'All datas in "conflict_columns" has to be strings'
+                )
 
         if not config['destination'].get('table'):
             raise ValueError(
-                f'For SQLite loader the "table" field is necessary'
+                'For SQLite loader the "table" field is necessary'
             )
 
         if not isinstance(config['destination']['table'], str):
             raise ValueError(
-                f"The table field has to be a string"
+                "The table field has to be a string"
             )
 
     if config['extractor'] not in EXTRACTORS:
@@ -68,7 +111,7 @@ def validate_config(config):
     if 'remove_duplicates' in config:
         if not isinstance(config['remove_duplicates'], bool):
             raise ValueError(
-                f'The configuration field "remove_duplicates" has to be boolean (true or false)'
+                'The configuration field "remove_duplicates" has to be boolean (true or false)'
             )
 
     if not Path(f'schemas/{config["schema"]}.json').exists():
