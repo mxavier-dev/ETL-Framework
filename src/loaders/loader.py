@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
-class Extrator(ABC):
+
+class Loader(ABC):
     @abstractmethod
-    def extract(self, source) -> list[dict]:
+    def load(self, data, destination, schema):
         pass
