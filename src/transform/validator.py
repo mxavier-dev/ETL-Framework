@@ -7,10 +7,11 @@ SUPPORTED_TYPES = {
     "boolean": bool,
     "list": list,
     "dict": dict,
-    "tuple": tuple
+    "tuple": tuple,
 }
 
-def convert_value(value, type_str:str):
+
+def convert_value(value, type_str: str):
     if value is None:
         return None
 
@@ -20,9 +21,9 @@ def convert_value(value, type_str:str):
         raise ValueError(f'Type "{type_str}" is not supported')
 
     if python_type is bool:
-        if value in ['true', 'True']:
+        if value in ["true", "True"]:
             return True
-        elif value in ['false', 'False']:
+        elif value in ["false", "False"]:
             return False
         else:
             return None
